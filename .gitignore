@@ -1,0 +1,11 @@
+# Visual Studio working folder (locked while VS is open)
+.vs/
+
+# Build output
+bin/
+obj/
+publish/
+
+# Per-user settings
+*.user
+*.suo
