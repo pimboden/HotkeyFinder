@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace HotkeyFinder.Model;
+namespace ImbotechConsulting.PiHotkeyFinder.Model;
 
 /// <summary>A normalised key combination such as {ctrl, shift} + "c".</summary>
 public sealed class KeyCombo

@@ -1,6 +1,7 @@
-# Hotkey Finder
+# PI Hotkey Finder
 
 A small tray app that lets you search `Laptop hotkeys.md` and edit it.
+It is a free hobby project with no warranty and no support.
 
 ## Search
 
@@ -26,13 +27,24 @@ If another program changes the file, the app reloads it.
 
 ## Settings
 
-`%APPDATA%\HotkeyFinder\settings.json`:
+`%APPDATA%\PiHotkeyFinder\settings.json` (settings from the old `HotkeyFinder` folder are read once):
 
 ```json
 { "MarkdownPath": "C:\\_Projects\\Hotkeys\\Laptop hotkeys.md", "Hotkey": "Ctrl+Alt+K" }
 ```
 
-The tray menu also has **Choose hotkeys file…** and **Start with Windows**.
+The tray menu also has **Choose hotkeys file…**, **Start with Windows**, **Check for updates…** and **About PI Hotkey Finder…**.
+
+## Updates
+
+About 10 seconds after it starts, the app looks for a newer GitHub release of `pimboden/HotkeyFinder`.
+If there is one, it shows a notification. Click the notification to install the update.
+If you decline an update, it is not offered again automatically. **Check for updates…** in the tray menu always checks.
+The update replaces `PiHotkeyFinder.exe` and restarts the app.
+
+## Easter eggs
+
+The About box hides one of several easter eggs each time it opens. A few search words hide something too.
 
 ## Build
 
@@ -40,8 +52,12 @@ The tray menu also has **Choose hotkeys file…** and **Start with Windows**.
 dotnet build -c Release
 ```
 
-To build a standalone exe, run this:
+To build the single exe (it needs the .NET 11 Desktop Runtime), run this:
 
 ```powershell
-dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
+dotnet publish PiHotkeyFinder.csproj -c Release -o publish
 ```
+
+## Release
+
+Push a tag like `v1.0.0`. The GitHub workflow then builds `PiHotkeyFinder.exe` with that version and attaches it to a GitHub release. The in-app update check looks for that release.

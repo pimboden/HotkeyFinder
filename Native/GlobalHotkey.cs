@@ -1,7 +1,7 @@
-using HotkeyFinder.Model;
-using static HotkeyFinder.Native.NativeMethods;
+using ImbotechConsulting.PiHotkeyFinder.Model;
+using static ImbotechConsulting.PiHotkeyFinder.Native.NativeMethods;
 
-namespace HotkeyFinder.Native;
+namespace ImbotechConsulting.PiHotkeyFinder.Native;
 
 /// <summary>A system-wide hotkey (RegisterHotKey) that raises <see cref="Pressed"/>.</summary>
 internal sealed class GlobalHotkey : NativeWindow, IDisposable

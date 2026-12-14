@@ -1,7 +1,7 @@
-using HotkeyFinder.Model;
-using HotkeyFinder.Native;
+using ImbotechConsulting.PiHotkeyFinder.Model;
+using ImbotechConsulting.PiHotkeyFinder.Native;
 
-namespace HotkeyFinder.UI;
+namespace ImbotechConsulting.PiHotkeyFinder.UI;
 
 /// <summary>Small borderless search window that pops up from the tray or the global hotkey.</summary>
 internal sealed class SearchPopup : Form
@@ -27,8 +27,8 @@ internal sealed class SearchPopup : Form
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
-        Text = "Hotkey Finder";
-        Icon = Theme.AppIcon;
+        Text = AppInfo.Name;
+        Icon = Theme.WindowIcon;
         Font = Theme.UiFont;
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
@@ -261,10 +261,39 @@ internal sealed class SearchPopup : Form
 
     // ------------------------------------------------------------- searching
 
+    /// <summary>A few secret search words that turn up a joke "hotkey" at the top of the list.</summary>
+    private static SearchItem? SearchEgg(string query, bool nothingFound)
+    {
+        var q = query.Trim().ToLowerInvariant();
+        (string Keys, string Action)? egg = q switch
+        {
+            "π" or "pi" or "3.14" or "3,14" or "3.1415" => ("Ctrl+Alt+π", "Bakes a fresh pie. Sadly only in theory."),
+            "konami" or "cheat" or "cheat code" => ("Up+Up+Down+Down+Left+Right+Left+Right+B+A", "30 extra lives. Sometimes the About box is listening…"),
+            "42" => ("Ctrl+Alt+42", "Answers the ultimate question of life, the universe and keyboard shortcuts."),
+            "any key" or "anykey" => ("Any", "Press any key to continue. Any of them. Really."),
+            "coffee" or "kaffee" => ("Ctrl+Alt+☕", "Brews coffee. Works best if you get up and press the real button."),
+            _ => null,
+        };
+
+        // Ctrl+Alt+Del: only when it is not in the user's own list
+        if (egg == null && nothingFound && HotkeySearch.TryParseComboQuery(q) is { Key: "del" } c
+            && c.Mods.SetEquals(new[] { "ctrl", "alt" }))
+            egg = ("Ctrl+Alt+Delete", "Not in your list – but everybody knows this one.");
+
+        if (egg is not { } e) return null;
+        return new SearchItem
+        {
+            Keys = e.Keys, Action = e.Action, Category = "Easter egg",
+            Combos = KeyCombo.ParseAll(e.Keys), Order = -1,
+        };
+    }
+
     private void RefreshResults()
     {
         var query = _search.Text;
         var results = HotkeySearch.Search(_store.Index, query);
+        if (SearchEgg(query, results.Count == 0) is { } egg)
+            results.Insert(0, new SearchResult(egg, 1)); // low score: does not count as "found"
 
         _grid.SuspendLayout();
         _grid.Rows.Clear();

@@ -1,9 +1,9 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using HotkeyFinder.Model;
-using HotkeyFinder.Native;
+using ImbotechConsulting.PiHotkeyFinder.Model;
+using ImbotechConsulting.PiHotkeyFinder.Native;
 
-namespace HotkeyFinder.UI;
+namespace ImbotechConsulting.PiHotkeyFinder.UI;
 
 /// <summary>The bigger window for adding, changing, moving and removing hotkeys and categories.</summary>
 internal sealed class EditorForm : Form
@@ -35,7 +35,7 @@ internal sealed class EditorForm : Form
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
-        Icon = Theme.AppIcon;
+        Icon = Theme.WindowIcon;
         Font = Theme.UiFont;
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1080, 700);
@@ -225,7 +225,7 @@ internal sealed class EditorForm : Form
 
     private void UpdateTitle()
     {
-        Text = $"Hotkey Finder – Edit hotkeys{(_dirty ? " *" : "")}";
+        Text = $"{AppInfo.Name} – Edit hotkeys{(_dirty ? " *" : "")}";
         _path.Text = _store.Path;
     }
 
@@ -609,7 +609,7 @@ internal sealed class EditorForm : Form
         CommitGrid();
         if (_dirty && e.CloseReason != CloseReason.WindowsShutDown)
         {
-            var answer = MessageBox.Show(this, "Save your changes to the hotkeys file?", "Hotkey Finder",
+            var answer = MessageBox.Show(this, "Save your changes to the hotkeys file?", AppInfo.Name,
                 MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (answer == DialogResult.Cancel || (answer == DialogResult.Yes && !Save()))
             {

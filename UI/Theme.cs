@@ -1,7 +1,7 @@
 using System.Drawing.Drawing2D;
 using System.Text.RegularExpressions;
 
-namespace HotkeyFinder.UI;
+namespace ImbotechConsulting.PiHotkeyFinder.UI;
 
 internal static class Theme
 {
@@ -13,30 +13,59 @@ internal static class Theme
     public static readonly Color KeyBorder = Color.FromArgb(190, 190, 190);
     public static readonly Color KeyShadow = Color.FromArgb(160, 160, 160);
 
-    public static Font UiFont => new("Segoe UI", 9.75f);
+    /// <summary>Shared UI font; never dispose it.</summary>
+    public static readonly Font UiFont = new("Segoe UI", 9.75f);
 
     private static Icon? _icon;
 
-    /// <summary>The app icon, drawn at runtime: a small keyboard on a blue tile.</summary>
-    public static Icon AppIcon => _icon ??= CreateIcon();
+    /// <summary>The app icon (π on a keycap) from the embedded app.ico, in the size the tray uses.</summary>
+    public static Icon AppIcon => _icon ??= LoadIcon(SystemInformation.SmallIconSize) ?? SystemIcons.Application;
 
-    private static Icon CreateIcon()
+    private static Icon? _windowIcon;
+
+    /// <summary>The app icon for windows (keeps all sizes, so the taskbar gets a sharp one).</summary>
+    public static Icon WindowIcon => _windowIcon ??= LoadIcon(new Size(32, 32)) ?? SystemIcons.Application;
+
+    private static Icon? LoadIcon(Size size)
     {
-        using var bmp = new Bitmap(32, 32);
-        using (var g = Graphics.FromImage(bmp))
+        try
         {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var path = RoundedRect(new RectangleF(1, 4, 30, 24), 5))
-            using (var fill = new SolidBrush(Accent))
-                g.FillPath(fill, path);
-
-            using var white = new SolidBrush(Color.White);
-            for (int row = 0; row < 2; row++)
-                for (int col = 0; col < 5; col++)
-                    g.FillRectangle(white, 5 + col * 5, 8 + row * 5, 3, 3);
-            g.FillRectangle(white, 9, 19, 14, 3);
+            using var s = typeof(Theme).Assembly.GetManifestResourceStream("app.ico");
+            return s == null ? null : new Icon(s, size);
         }
-        return Icon.FromHandle(bmp.GetHicon());
+        catch { return null; }
+    }
+
+    /// <summary>The app icon as a large bitmap (for the About box).</summary>
+    public static Bitmap? AppImage(int size = 256)
+    {
+        using var icon = LoadIcon(new Size(size, size));
+        return icon?.ToBitmap();
+    }
+
+    /// <summary>One keycap with a label. <paramref name="pressed"/> draws it pushed down (no shadow).</summary>
+    public static void DrawCap(Graphics g, Rectangle rect, string text, Font font, float scale,
+        Color? fill = null, Color? textColor = null, bool pressed = false)
+    {
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        float depth = 2f * scale;
+        var face = pressed ? new RectangleF(rect.X, rect.Y + depth, rect.Width, rect.Height - depth)
+                           : new RectangleF(rect.X, rect.Y, rect.Width, rect.Height - depth);
+        if (!pressed)
+        {
+            using var shadow = RoundedRect(new RectangleF(face.X, face.Y + depth, face.Width, face.Height), 4 * scale);
+            using var shadowBrush = new SolidBrush(KeyShadow);
+            g.FillPath(shadowBrush, shadow);
+        }
+        using (var cap = RoundedRect(face, 4 * scale))
+        using (var brush = new SolidBrush(fill ?? KeyFill))
+        using (var pen = new Pen(KeyBorder))
+        {
+            g.FillPath(brush, cap);
+            g.DrawPath(pen, cap);
+        }
+        TextRenderer.DrawText(g, text, font, Rectangle.Round(face), textColor ?? Color.FromArgb(30, 30, 30),
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
     }
 
     public static GraphicsPath RoundedRect(RectangleF r, float radius)

@@ -1,8 +1,8 @@
 using System.Diagnostics;
-using HotkeyFinder.Native;
-using HotkeyFinder.UI;
+using ImbotechConsulting.PiHotkeyFinder.Native;
+using ImbotechConsulting.PiHotkeyFinder.UI;
 
-namespace HotkeyFinder;
+namespace ImbotechConsulting.PiHotkeyFinder;
 
 /// <summary>The tray icon and everything hanging off it.</summary>
 internal sealed class TrayContext : ApplicationContext
@@ -44,12 +44,25 @@ internal sealed class TrayContext : ApplicationContext
         };
         menu.Items.Add(autostart);
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Check for updates…", null, async (_, _) => await CheckForUpdates(manual: true));
+        menu.Items.Add($"About {AppInfo.Name}…", null, (_, _) => ShowAbout());
+#if DEBUG
+        // debug builds only: open the About box with a chosen easter egg (π Day works on any date here)
+        var eggs = new ToolStripMenuItem("Easter eggs (debug)");
+        foreach (var egg in Enum.GetValues<AboutDialog.Egg>())
+        {
+            var e = egg;
+            eggs.DropDownItems.Add(e.ToString(), null, (_, _) => ShowAbout(e));
+        }
+        menu.Items.Add(eggs);
+#endif
+        menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => ExitThread());
 
         _tray = new NotifyIcon
         {
             Icon = Theme.AppIcon,
-            Text = "Hotkey Finder",
+            Text = AppInfo.Name,
             ContextMenuStrip = menu,
             Visible = true,
         };
@@ -59,6 +72,22 @@ internal sealed class TrayContext : ApplicationContext
             if (_popup.Visible) _popup.HidePopup();
             else _popup.ShowPopup(fromTray: true);
         };
+        _tray.BalloonTipClicked += async (_, _) =>
+        {
+            if (_offeredUpdate is not { } release) return;
+            _offeredUpdate = null;
+            await OfferInstall(release);
+        };
+
+        // Look for a new version shortly after start, quietly (no message when offline or up to date).
+        var startupCheck = new System.Windows.Forms.Timer { Interval = 10_000 };
+        startupCheck.Tick += async (_, _) =>
+        {
+            startupCheck.Stop();
+            startupCheck.Dispose();
+            await CheckForUpdates(manual: false);
+        };
+        startupCheck.Start();
 
         _store.Error += message => Balloon("Could not reload the hotkeys file", message, ToolTipIcon.Warning);
 
@@ -66,7 +95,7 @@ internal sealed class TrayContext : ApplicationContext
         if (_hotkey.Register(_settings.Hotkey))
         {
             _searchItem.ShortcutKeyDisplayString = _settings.Hotkey;
-            _tray.Text = $"Hotkey Finder ({_settings.Hotkey})";
+            _tray.Text = $"{AppInfo.Name} ({_settings.Hotkey})";
         }
         else
         {
@@ -93,7 +122,7 @@ internal sealed class TrayContext : ApplicationContext
         catch (Exception ex)
         {
             if (showErrors)
-                MessageBox.Show($"Could not open {path}:\n\n{ex.Message}", "Hotkey Finder", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Could not open {path}:\n\n{ex.Message}", AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
     }
@@ -102,7 +131,7 @@ internal sealed class TrayContext : ApplicationContext
     {
         if (_editor != null)
         {
-            MessageBox.Show("Close the editor before switching files.", "Hotkey Finder");
+            MessageBox.Show("Close the editor before switching files.", AppInfo.Name);
             return;
         }
         using var dialog = new OpenFileDialog
@@ -145,8 +174,104 @@ internal sealed class TrayContext : ApplicationContext
         if (keysToAdd != null) _editor.AddShortcut(keysToAdd);
     }
 
-    private void Balloon(string title, string text, ToolTipIcon icon) =>
+    /// <param name="update">The release a click on this notification installs, if any.</param>
+    private void Balloon(string title, string text, ToolTipIcon icon, Updater.Release? update = null)
+    {
+        _offeredUpdate = update;
         _tray.ShowBalloonTip(5000, title, text, icon);
+    }
+
+    // ---------------------------------------------------------------- about
+
+    private AboutDialog? _about;
+
+    /// <param name="egg">Which easter egg to show; null = the normal choice (π Day on March 14, else random).</param>
+    private void ShowAbout(AboutDialog.Egg? egg = null)
+    {
+        if (_about != null)
+        {
+            _about.Activate();
+            return;
+        }
+        _popup.HidePopup();
+        using var dialog = new AboutDialog(_store.Index, egg);
+        _about = dialog;
+        try { dialog.ShowDialog(); }
+        finally { _about = null; }
+    }
+
+    // ---------------------------------------------------------------- updates
+
+    private Updater.Release? _offeredUpdate;
+    private bool _checking;
+
+    /// <param name="manual">true = from the menu: ignore the skipped version and report every outcome.</param>
+    private async Task CheckForUpdates(bool manual)
+    {
+        if (_checking) return;
+        _checking = true;
+        try
+        {
+            var release = await Updater.CheckAsync();
+            if (release == null)
+            {
+                if (manual)
+                    MessageBox.Show($"You are using the latest version ({Updater.Current.ToString(3)}).", AppInfo.Name,
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (manual) await OfferInstall(release);
+            else if (release.Tag != _settings.SkippedVersion)
+                Balloon($"{AppInfo.Name} {release.Version.ToString(3)} is available", "Click here to install it.", ToolTipIcon.Info, release);
+        }
+        catch (Exception ex)
+        {
+            if (manual)
+                MessageBox.Show($"Could not check for updates:\n{ex.Message}", AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            // automatic check at startup: stay silent (offline etc.)
+        }
+        finally
+        {
+            _checking = false;
+        }
+    }
+
+    private async Task OfferInstall(Updater.Release release)
+    {
+        var answer = MessageBox.Show(
+            $"Version {release.Version.ToString(3)} is available (you have {Updater.Current.ToString(3)}).\n" +
+            $"Download and install it now? {AppInfo.Name} will restart.",
+            AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (answer != DialogResult.Yes)
+        {
+            _settings.SkippedVersion = release.Tag; // not offered again automatically
+            _settings.Save();
+            return;
+        }
+
+        if (_editor != null)
+        {
+            _editor.Close(); // asks about unsaved changes
+            if (_editor != null) return; // the user kept the editor open
+        }
+
+        try
+        {
+            await Updater.InstallAsync(release);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not update:\n{ex.Message}", AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        _settings.SkippedVersion = "";
+        _settings.Save();
+        _tray.Visible = false;
+        _tray.Dispose();
+        _hotkey.Dispose(); // the new exe registers the hotkey again
+        Environment.Exit(0);
+    }
 
     protected override void ExitThreadCore()
     {

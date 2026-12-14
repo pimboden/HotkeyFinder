@@ -1,6 +1,6 @@
-using HotkeyFinder.Model;
+using ImbotechConsulting.PiHotkeyFinder.Model;
 
-namespace HotkeyFinder;
+namespace ImbotechConsulting.PiHotkeyFinder;
 
 /// <summary>
 /// Holds the loaded markdown document and its search index, saves edits,

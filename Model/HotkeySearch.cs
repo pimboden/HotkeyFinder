@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace HotkeyFinder.Model;
+namespace ImbotechConsulting.PiHotkeyFinder.Model;
 
 /// <summary>A searchable row: a table entry, or a combination listed in a text-only section.</summary>
 public sealed class SearchItem

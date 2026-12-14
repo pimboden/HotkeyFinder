@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace HotkeyFinder.Native;
+namespace ImbotechConsulting.PiHotkeyFinder.Native;
 
 internal static class NativeMethods
 {

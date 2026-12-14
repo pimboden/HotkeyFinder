@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace HotkeyFinder.Model;
+namespace ImbotechConsulting.PiHotkeyFinder.Model;
 
 /// <summary>One row of a hotkey table: the keys and what they do.</summary>
 public sealed class HotkeyEntry

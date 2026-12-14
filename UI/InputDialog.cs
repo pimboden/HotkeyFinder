@@ -1,4 +1,4 @@
-namespace HotkeyFinder.UI;
+namespace ImbotechConsulting.PiHotkeyFinder.UI;
 
 /// <summary>Minimal "enter a value" dialog.</summary>
 internal static class InputDialog

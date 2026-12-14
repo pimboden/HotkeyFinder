@@ -1,8 +1,8 @@
 using System.Runtime.InteropServices;
-using HotkeyFinder.Model;
-using static HotkeyFinder.Native.NativeMethods;
+using ImbotechConsulting.PiHotkeyFinder.Model;
+using static ImbotechConsulting.PiHotkeyFinder.Native.NativeMethods;
 
-namespace HotkeyFinder.Native;
+namespace ImbotechConsulting.PiHotkeyFinder.Native;
 
 /// <summary>
 /// Captures the next key combination the user presses, including the Win key, without letting
