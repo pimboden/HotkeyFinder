@@ -27,6 +27,8 @@ internal sealed class EditorForm : Form
 
     private HotkeySection? Current => _categories.SelectedItem as HotkeySection;
 
+    public bool HasUnsavedChanges => _dirty;
+
     public EditorForm(HotkeyStore store)
     {
         _store = store;

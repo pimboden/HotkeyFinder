@@ -163,7 +163,7 @@ internal sealed class AboutDialog : Form
     private Control KonamiEgg()
     {
         var p = Column();
-        p.Controls.Add(MakeLabel("Gamers of the 1980s know a cheat code that is older than most hotkeys. Type it here.",
+        p.Controls.Add(MakeLabel("Secret cheat code: press these keys on your keyboard, one after the other.",
             ContentWidth, color: Theme.Muted, bottom: 8));
 
         var caps = new CapsRow { Size = new Size(ContentWidth, 40), Margin = new Padding(0, 0, 0, 4) };
@@ -172,8 +172,9 @@ internal sealed class AboutDialog : Form
         result.MinimumSize = new Size(ContentWidth, 22);
         p.Controls.AddRange(new Control[] { caps, rain, result });
 
+        // Keys still to press are grey; pressed ones turn green. A wrong key starts over.
         void Show(int typed) => caps.SetCaps(KonamiLabels.Select((label, i) =>
-            i < typed ? new Cap(label, Good) : new Cap("?", null)).ToArray());
+            i < typed ? new Cap(label, Good) : new Cap(label, null, TextColor: Color.FromArgb(150, 150, 150))).ToArray());
         Show(0);
 
         var pos = 0;
@@ -415,7 +416,7 @@ internal sealed class AboutDialog : Form
 
     // ================================================================ custom-drawn bits
 
-    private readonly record struct Cap(string Text, Color? Fill, bool Pressed = false);
+    private readonly record struct Cap(string Text, Color? Fill, bool Pressed = false, Color? TextColor = null);
 
     /// <summary>The app icon; it goes down a little while <see cref="Pressed"/>, like a key.</summary>
     private sealed class IconView : Control
@@ -479,7 +480,7 @@ internal sealed class AboutDialog : Form
             int x = Centered ? (Width - total) / 2 : 0;
             foreach (var cap in _caps)
             {
-                Theme.DrawCap(e.Graphics, new Rectangle(x, 2, w, Height - 4), cap.Text, BigFont ?? Font, scale, cap.Fill, pressed: cap.Pressed);
+                Theme.DrawCap(e.Graphics, new Rectangle(x, 2, w, Height - 4), cap.Text, BigFont ?? Font, scale, cap.Fill, cap.TextColor, cap.Pressed);
                 x += w + gap;
             }
         }

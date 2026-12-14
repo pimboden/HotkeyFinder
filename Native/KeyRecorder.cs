@@ -148,7 +148,7 @@ internal sealed class KeyRecorder : IDisposable
             case Keys.Apps: return "Menu";
             case Keys.CapsLock: return "CapsLock";
             case Keys.Multiply: return "Num*";
-            case Keys.Add: return "Num+";
+            case Keys.Add: return "NumPlus"; // "Num+" would clash with the "+" between keys
             case Keys.Subtract: return "Num-";
             case Keys.Divide: return "Num/";
             case Keys.Decimal: return "Num.";

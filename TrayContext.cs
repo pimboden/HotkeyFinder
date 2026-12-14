@@ -31,6 +31,7 @@ internal sealed class TrayContext : ApplicationContext
         };
         menu.Items.Add(_searchItem);
         menu.Items.Add("Edit hotkeys…", null, (_, _) => OpenEditor(null));
+        menu.Items.Add("Scan PC for taken hotkeys…", null, (_, _) => OpenScanner());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Open file in text editor", null, (_, _) => OpenInTextEditor());
         menu.Items.Add("Choose hotkeys file…", null, (_, _) => ChooseFile());
@@ -179,6 +180,28 @@ internal sealed class TrayContext : ApplicationContext
     {
         _offeredUpdate = update;
         _tray.ShowBalloonTip(5000, title, text, icon);
+    }
+
+    // ---------------------------------------------------------------- scanner
+
+    private ScanForm? _scanner;
+
+    private void OpenScanner()
+    {
+        if (_store.Path.Length == 0)
+        {
+            ChooseFile();
+            if (_store.Path.Length == 0) return;
+        }
+        if (_scanner == null || _scanner.IsDisposed)
+        {
+            _scanner = new ScanForm(_store, _settings.Hotkey, () => _editor?.HasUnsavedChanges == true);
+            _scanner.FormClosed += (_, _) => { _scanner?.Dispose(); _scanner = null; };
+            _scanner.Show();
+        }
+        if (_scanner.WindowState == FormWindowState.Minimized) _scanner.WindowState = FormWindowState.Normal;
+        _scanner.Activate();
+        NativeMethods.SetForegroundWindow(_scanner.Handle);
     }
 
     // ---------------------------------------------------------------- about

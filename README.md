@@ -25,6 +25,15 @@ Saving rewrites only the tables. The title, the intro and the text-only sections
 The previous version of the file is saved as `*.md.bak`.
 If another program changes the file, the app reloads it.
 
+## Scan PC for taken hotkeys
+
+**Scan PC for taken hotkeys…** in the tray menu tests every combination of Win/Ctrl/Alt/Shift with a key.
+The scan takes about a second.
+It lists the combinations that are taken on this PC, by Windows or by some program.
+Windows does not say which program owns a hotkey.
+Tick the ones you want and add them to the "Unidentified" section. Once you know what one does, move it into a category in the editor.
+Shortcuts that a program catches with a keyboard hook, or that only work inside one app, cannot be found this way.
+
 ## Settings
 
 `%APPDATA%\PiHotkeyFinder\settings.json` (settings from the old `HotkeyFinder` folder are read once):
